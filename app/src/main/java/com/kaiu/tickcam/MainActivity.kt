@@ -749,6 +749,10 @@ class MainActivity : AppCompatActivity() {
             showToast(getString(R.string.no_media))
             return
         }
+        if (item.mimeType.startsWith("video/")) {
+            startActivity(Intent(this, com.kaiu.tickcam.ui.PlaybackActivity::class.java).setData(item.uri))
+            return
+        }
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(item.uri, item.mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

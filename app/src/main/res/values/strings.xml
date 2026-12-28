@@ -57,4 +57,5 @@
         <item>1080P（不支持时自动降级）</item>
         <item>720P</item>
     </string-array>
+    <string name="playback_error">视频无法播放，请检查文件是否存在或已损坏</string>
 </resources>

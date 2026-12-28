@@ -3,7 +3,7 @@
 免费、无广告、完全离线的原生 Android 实时时间水印相机。适用于机器人测试、日常拍摄和故障记录，将准确到秒的手机系统时间永久写入 JPEG 照片像素和 MP4 视频帧。
 
 - 包名：`com.kaiu.tickcam`
-- 当前版本：`v1.0.0`（versionCode 1）
+- 当前版本：`v1.0.1`（versionCode 2）
 - 最低系统：Android 10（API 29）
 - 开源协议：MIT，Copyright (c) 2026 ykzzzzzzz
 
@@ -27,14 +27,14 @@
 
 前往 [GitHub Releases](https://github.com/ykzzzzzzz/TickCam/releases/latest) 下载：
 
-- [TickCam-v1.0.0.apk](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.0/TickCam-v1.0.0.apk)
-- [TickCam-v1.0.0.apk.sha256](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.0/TickCam-v1.0.0.apk.sha256)
+- [TickCam-v1.0.1.apk](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.1/TickCam-v1.0.1.apk)
+- [TickCam-v1.0.1.apk.sha256](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.1/TickCam-v1.0.1.apk.sha256)
 
 安装前允许系统安装来自当前文件管理器或浏览器的应用。Windows 可校验：
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\TickCam-v1.0.0.apk
-Get-Content .\TickCam-v1.0.0.apk.sha256
+Get-FileHash -Algorithm SHA256 .\TickCam-v1.0.1.apk
+Get-Content .\TickCam-v1.0.1.apk.sha256
 ```
 
 也可连接已授权的 ADB 真机后运行：
@@ -74,8 +74,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 输出：
 
 ```text
-release/TickCam-v1.0.0.apk
-release/TickCam-v1.0.0.apk.sha256
+release/TickCam-v1.0.1.apk
+release/TickCam-v1.0.1.apk.sha256
 ```
 
 仅需调试构建时：
@@ -117,7 +117,7 @@ install.ps1                          # ADB 覆盖安装
 | 存储 | 使用 MediaStore，不申请全盘访问 |
 | 数据 | 所有设置、照片和视频均在本地，无第三方统计或追踪 |
 
-系统相册查看器由用户主动选择，其自身行为不属于 TickCam。
+点击左下角最近拍摄的视频即可在 TickCam 内回放。照片仍由系统图片查看器打开。
 
 ## 已知问题与真机测试
 

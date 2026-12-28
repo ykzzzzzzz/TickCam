@@ -52,7 +52,7 @@ if ($LASTEXITCODE -ne 0) { throw "测试、Lint 或 Release 构建失败。" }
 
 $SourceApk = Join-Path $Root "app\build\outputs\apk\release\app-release.apk"
 $ReleaseDir = Join-Path $Root "release"
-$Apk = Join-Path $ReleaseDir "TickCam-v1.0.0.apk"
+$Apk = Join-Path $ReleaseDir "TickCam-v1.0.1.apk"
 New-Item -ItemType Directory -Path $ReleaseDir -Force | Out-Null
 Copy-Item $SourceApk $Apk -Force
 
@@ -62,7 +62,7 @@ if ($LASTEXITCODE -ne 0) { throw "APK 签名验证失败。" }
 
 $Hash = (Get-FileHash -Algorithm SHA256 $Apk).Hash.ToLowerInvariant()
 $HashFile = "$Apk.sha256"
-[IO.File]::WriteAllText($HashFile, "$Hash  TickCam-v1.0.0.apk`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($HashFile, "$Hash  TickCam-v1.0.1.apk`n", [Text.UTF8Encoding]::new($false))
 $Size = (Get-Item $Apk).Length
 Write-Host "APK=$Apk"
 Write-Host "APK_SIZE=$Size"
