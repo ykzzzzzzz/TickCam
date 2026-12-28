@@ -29,9 +29,14 @@ if (-not (Test-Path $KeyStoreProperties)) {
     $random.GetBytes($bytes)
     $random.Dispose()
     $password = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
-    & (Join-Path $JdkHome "bin\keytool.exe") -genkeypair -keystore $KeyStore -storetype PKCS12 `
-        -storepass $password -keypass $password -alias tickcam -keyalg RSA -keysize 3072 -validity 10000 `
-        -dname "CN=TickCam, OU=Open Source, O=ykzzzzzzz"
+    try {
+        $env:TICKCAM_NEW_STORE_PASSWORD = $password
+        & (Join-Path $JdkHome "bin\keytool.exe") -genkeypair -keystore $KeyStore -storetype PKCS12 `
+            -storepass:env TICKCAM_NEW_STORE_PASSWORD -keypass:env TICKCAM_NEW_STORE_PASSWORD -alias tickcam -keyalg RSA -keysize 3072 -validity 10000 `
+            -dname "CN=TickCam, OU=Open Source, O=ykzzzzzzz"
+    } finally {
+        $env:TICKCAM_NEW_STORE_PASSWORD = $null
+    }
     if ($LASTEXITCODE -ne 0) { throw "Release 签名密钥创建失败。" }
     $content = "storeFile=keystore/tickcam-release.p12`nstorePassword=$password`nkeyAlias=tickcam`nkeyPassword=$password`n"
     [IO.File]::WriteAllText($KeyStoreProperties, $content, [Text.UTF8Encoding]::new($false))
@@ -42,7 +47,7 @@ if (-not (Test-Path $KeyStoreProperties)) {
     Write-Host "已创建项目独立 Release 密钥。请离线备份 keystore 目录和 keystore.properties。"
 }
 
-& (Join-Path $Root "gradlew.bat") --no-daemon test lintRelease assembleRelease
+& (Join-Path $Root "gradlew.bat") -p $Root --no-daemon test lintRelease assembleRelease
 if ($LASTEXITCODE -ne 0) { throw "测试、Lint 或 Release 构建失败。" }
 
 $SourceApk = Join-Path $Root "app\build\outputs\apk\release\app-release.apk"

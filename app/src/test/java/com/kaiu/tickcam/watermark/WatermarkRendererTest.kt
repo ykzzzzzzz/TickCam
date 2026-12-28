@@ -39,10 +39,24 @@ class WatermarkRendererTest {
         var changedPixels = 0
         for (y in 1000 until 1280) {
             for (x in 0 until 720) {
-                if (decoded.getPixel(x, y) != Color.rgb(24, 48, 72)) changedPixels++
+                if (Color.red(decoded.getPixel(x, y)) > 160) changedPixels++
             }
         }
         assertTrue("Expected embedded watermark pixels, got $changedPixels", changedPixels > 500)
+    }
+
+    @Test
+    fun `frame pixels change only at second boundaries`() {
+        var now = 1_789_873_976_000L
+        val renderer = WatermarkRenderer { now }
+        fun frame() = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888).also {
+            renderer.drawCurrentTime(Canvas(it), it.width, it.height)
+        }
+        val first = frame()
+        now += 999
+        assertTrue(first.sameAs(frame()))
+        now++
+        assertTrue(!first.sameAs(frame()))
     }
 
     @Test

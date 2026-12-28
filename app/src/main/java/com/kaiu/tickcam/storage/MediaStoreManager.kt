@@ -60,9 +60,10 @@ class MediaStoreManager(private val context: Context) {
                         throw IOException("无法编码照片")
                     }
                 } ?: throw IOException("无法写入照片")
-                resolver.update(uri, ContentValues().apply {
+                val published = resolver.update(uri, ContentValues().apply {
                     put(MediaStore.Images.Media.IS_PENDING, 0)
                 }, null, null)
+                if (published != 1) throw IOException("无法发布照片")
                 return uri
             } catch (error: Throwable) {
                 resolver.delete(uri, null, null)

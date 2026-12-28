@@ -42,7 +42,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var qualitySpinner: Spinner
 
     private var currentSettings = AppSettings.DEFAULT
-    private var updatingUi = false
+    private var updatingUi = true
 
     private val colors = listOf(Color.WHITE, Color.YELLOW, Color.RED, Color.GREEN, Color.CYAN)
     private val positions = listOf(

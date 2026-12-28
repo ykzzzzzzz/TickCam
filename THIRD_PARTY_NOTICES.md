@@ -11,7 +11,7 @@ TickCam 不修改第三方许可证。构建工具会保留依赖随附的许可
 - Kotlin Standard Library。
 - Kotlinx Coroutines。
 
-许可证正文：https://www.apache.org/licenses/LICENSE-2.0
+[随源码附带的 Apache 2.0 条款](third_party/Apache-2.0.txt)取自 CameraX camera-video 1.4.1。完整文本见 https://www.apache.org/licenses/LICENSE-2.0 。
 
 各项目的源码、版权及完整 NOTICE 以其官方仓库为准：
 

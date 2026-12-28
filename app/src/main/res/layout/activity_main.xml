@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fitsSystemWindows="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:keepScreenOn="false">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
+        android:layout_marginTop="62dp"
+        android:layout_marginBottom="160dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
@@ -60,7 +63,7 @@
         android:layout_width="wrap_content"
         android:layout_height="36dp"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="70dp"
+        android:layout_marginTop="18dp"
         android:background="@drawable/record_background"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -109,6 +112,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical"
+        android:id="@+id/captureControls"
         android:paddingBottom="10dp">
 
         <LinearLayout

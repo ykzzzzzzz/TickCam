@@ -21,15 +21,17 @@
 
 ## 自动化测试
 
+修订版在保留本地 SDK 和依赖缓存的环境执行 Gradle clean，禁用构建缓存，重新编译 Debug 与 Release。以下 13 个用例分别在两个变体各运行一次。环境安装记录来自初版，修订后对脚本做了语法检查，未在新电脑上复测首次安装和新密钥生成。
+
 测试由 Gradle `testDebugUnitTest` 和 `testReleaseUnitTest` 实际执行，报告位于 `app/build/test-results/`。
 
 | 测试类 | 覆盖内容 | 结果 |
 | --- | --- | --- |
 | `WatermarkFormatterTest` | 时间格式、跨秒、跨分钟、跨小时、跨日期、独立录像时长 | 4 项通过 |
 | `WatermarkLayoutTest` | 四角位置、横竖屏尺寸、自定义边界、旋转和字号 | 5 项通过 |
-| `WatermarkRendererTest` | Robolectric 原生图形后端，直接位图差异、JPEG 解码后像素、关闭水印 | 2 项通过 |
+| `WatermarkRendererTest` | Robolectric 原生图形后端，直接位图差异、JPEG 解码后亮色文字、关闭水印、跨秒画面变化 | 3 项通过 |
 | `SettingsRepositoryTest` | DataStore 写入及新仓库实例读取 | 1 项通过 |
-| **合计** | **0 失败、0 错误、0 跳过** | **12 项通过** |
+| **合计** | **0 失败、0 错误、0 跳过** | **13 项通过** |
 
 说明：JVM 测试验证了 JPEG 像素嵌入，但不能替代真实 MP4 逐秒水印和播放验证。
 
@@ -39,9 +41,9 @@
 | --- | --- |
 | Debug 构建 | 成功 |
 | Release R8 构建 | 成功 |
-| 干净构建 | 执行 `gradlew clean` 后再次成功运行 `build.ps1` |
-| Release Lint | **0 错误，15 条非阻塞警告** |
-| 警告内容 | 13 条依赖新版本提示、1 条标准自适应图标目录提示、1 条根 FrameLayout 优化建议 |
+| 干净构建 | Gradle clean test lintRelease assembleDebug assembleRelease |
+| Release Lint（离线） | **0 错误，1 条非阻塞警告** |
+| 警告内容 | 自适应图标目录 v26 限定符可简化。保留普通矢量和自适应图标两种资源。离线检查不代表依赖均已更新。 |
 
 未通过增加 baseline 或关闭检查来消除错误。修复过程中解决了 PreviewView XML 枚举、麦克风权限显式检查、PowerShell 5.1 编码与 JDK stderr 兼容、标准自适应图标目录等问题。
 
@@ -49,11 +51,11 @@
 
 | 项目 | 实际结果 |
 | --- | --- |
-| 文件 | `D:\TickCam\release\TickCam-v1.0.0.apk` |
+| 文件 | `release/TickCam-v1.0.0.apk` |
 | 包名 / 版本 | `com.kaiu.tickcam` / `1.0.0` / versionCode 1 |
-| 文件大小 | 2,239,683 字节 |
-| SHA-256 | `2586ccedab534170999030fcb29ea377da1d0403d94d4a7d7c9ade52fe8a1072` |
-| ZIP 完整性 | `unzip -t` 全部条目通过，无压缩错误 |
+| 文件大小 | 2,239,799 字节 |
+| SHA-256 | `bf9d6e23b303a008bccc93b85cf4f358dd9269a34d460ed32e29572060c61030` |
+| ZIP 完整性 | Python zipfile.testzip() 全部条目通过，无压缩错误 |
 | APK 签名 | APK Signature Scheme v2 验证通过，1 个签名者 |
 | 签名算法 | RSA 3072 位 |
 | 证书 SHA-256 | `edf364a5a73c15b6e8087fb5231397542aa96d62cb7d701faa8eeb073a78c89d` |

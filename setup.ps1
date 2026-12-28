@@ -2,7 +2,7 @@
 $Root = $PSScriptRoot
 $Tools = Join-Path $Root ".tools"
 $SdkRoot = Join-Path $Root ".android-sdk"
-$Downloads = Join-Path $Tools "downloads"
+$Downloads = Join-Path $Tools ("downloads-" + [guid]::NewGuid().ToString("N"))
 
 function Test-Jdk17([string]$JdkPath) {
     if (-not $JdkPath) { return $false }
@@ -13,7 +13,7 @@ function Test-Jdk17([string]$JdkPath) {
 }
 
 function Expand-OfficialArchive([string]$Archive, [string]$Destination) {
-    if (Test-Path $Destination) { Remove-Item $Destination -Recurse -Force }
+    if (Test-Path $Destination) { throw "下载解压目录已存在。" }
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
     Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
 }

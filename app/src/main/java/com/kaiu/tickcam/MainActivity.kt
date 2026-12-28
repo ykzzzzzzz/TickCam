@@ -86,7 +86,7 @@ class MainActivity : AppCompatActivity() {
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val timerHandler = Handler(Looper.getMainLooper())
     private val effectRenderer = WatermarkRenderer()
-    private val photoRenderer = WatermarkRenderer()
+
     private val touchRenderer = WatermarkRenderer()
     private lateinit var effectThread: HandlerThread
     private lateinit var effectHandler: Handler
@@ -109,7 +109,7 @@ class MainActivity : AppCompatActivity() {
     private var torchEnabled = false
     private var currentSettings = AppSettings.DEFAULT
     private var isTakingPhoto = false
-    private var needsRebind = false
+    private var settingsReady = false
     private var recordingStartedAt = 0L
     private var latestMediaItem: MediaItem? = null
     private var draggingWatermark = false
@@ -144,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         bindViews()
+        arrangeControls(resources.configuration)
         settingsRepository = SettingsRepository(this)
         mediaStoreManager = MediaStoreManager(this)
         effectThread = HandlerThread("TickCamWatermark").apply { start() }
@@ -155,7 +156,11 @@ class MainActivity : AppCompatActivity() {
 
         ProcessCameraProvider.getInstance(this).also { future ->
             future.addListener({
-                cameraProvider = future.get()
+                if (isDestroyed || isFinishing) return@addListener
+                cameraProvider = runCatching { future.get() }.getOrElse {
+                    showToast("无法初始化相机")
+                    return@addListener
+                }
                 if (hasCameraPermission()) bindUseCases()
                 refreshThumbnail()
             }, ContextCompat.getMainExecutor(this))
@@ -171,8 +176,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (needsRebind && currentRecording == null && hasCameraPermission()) {
-            needsRebind = false
+        permissionMessage.isVisible = !hasCameraPermission()
+        if (camera == null && hasCameraPermission()) {
             bindUseCases()
         }
         refreshThumbnail()
@@ -196,6 +201,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        arrangeControls(newConfig)
         updateTargetRotation()
     }
 
@@ -216,9 +222,43 @@ class MainActivity : AppCompatActivity() {
         return super.onKeyUp(keyCode, event)
     }
 
+    private fun arrangeControls(config: Configuration) {
+        val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+        val controls = findViewById<LinearLayout>(R.id.captureControls)
+        val params = controls.layoutParams as android.widget.FrameLayout.LayoutParams
+        params.gravity = if (landscape) android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            else android.view.Gravity.BOTTOM
+        params.width = if (landscape) dp(200) else -1
+        controls.layoutParams = params
+        val buttons = controls.getChildAt(1) as android.widget.FrameLayout
+        val row = buttons.layoutParams
+        row.height = if (landscape) dp(172) else dp(96)
+        buttons.layoutParams = row
+        listOf(galleryButton, switchCameraButton).forEachIndexed { index, button ->
+            val item = button.layoutParams as android.widget.FrameLayout.LayoutParams
+            item.gravity = if (landscape) {
+                android.view.Gravity.CENTER_HORIZONTAL or
+                    (if (index == 0) android.view.Gravity.TOP else android.view.Gravity.BOTTOM)
+            } else android.view.Gravity.CENTER_VERTICAL or
+                (if (index == 0) android.view.Gravity.START else android.view.Gravity.END)
+            item.width = dp(if (landscape) 44 else 56)
+            item.height = item.width
+            item.marginStart = if (!landscape && index == 0) dp(28) else 0
+            item.marginEnd = if (!landscape && index == 1) dp(28) else 0
+            button.layoutParams = item
+        }
+        val frame = previewView.layoutParams as android.widget.FrameLayout.LayoutParams
+        frame.topMargin = if (landscape) 0 else dp(62)
+        frame.bottomMargin = if (landscape) 0 else dp(160)
+        frame.marginStart = if (landscape) dp(64) else 0
+        frame.marginEnd = if (landscape) dp(200) else 0
+        previewView.layoutParams = frame
+    }
+
     private fun bindViews() {
         previewView = findViewById(R.id.previewView)
-        previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
+        previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         flashButton = findViewById(R.id.flashButton)
         settingsButton = findViewById(R.id.settingsButton)
         galleryButton = findViewById(R.id.galleryButton)
@@ -248,7 +288,7 @@ class MainActivity : AppCompatActivity() {
         switchCameraButton.setOnClickListener { switchCamera() }
         flashButton.setOnClickListener { cycleFlash() }
         settingsButton.setOnClickListener {
-            needsRebind = true
+            settingsReady = false
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         galleryButton.setOnClickListener { openLatestMedia() }
@@ -258,9 +298,11 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 settingsRepository.settings.collect { settings ->
+                    val rebind = !settingsReady || settings.videoQuality != currentSettings.videoQuality
+                    settingsReady = true
                     currentSettings = settings
                     effectRenderer.updateSettings(settings)
-                    photoRenderer.updateSettings(settings)
+                    if (rebind) bindUseCases()
                 }
             }
         }
@@ -268,7 +310,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindUseCases() {
         val provider = cameraProvider ?: return
-        if (currentRecording != null) return
+        if (!settingsReady || !hasCameraPermission() || currentRecording != null || isDestroyed) return
+        camera = null
         try {
             provider.unbindAll()
             overlayEffect?.close()
@@ -298,11 +341,13 @@ class MainActivity : AppCompatActivity() {
                         VideoQuality.HD -> Quality.HD
                     }
                     val selector = QualitySelector.fromOrderedList(
-                        listOf(quality, Quality.HD, Quality.SD),
+                        listOf(quality, Quality.HD, Quality.SD).distinct(),
                         FallbackStrategy.higherQualityOrLowerThan(quality)
                     )
                     recorder = Recorder.Builder().setQualitySelector(selector).build()
-                    videoCapture = VideoCapture.withOutput(recorder!!).apply {
+                    videoCapture = VideoCapture.Builder(recorder!!)
+                        .setMirrorMode(androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)
+                        .build().apply {
                         targetRotation = rotation
                     }
                     groupBuilder.addUseCase(videoCapture!!)
@@ -336,7 +381,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchMode(mode: CaptureMode) {
-        if (currentRecording != null || captureMode == mode) return
+        if (isTakingPhoto || currentRecording != null || captureMode == mode) return
         captureMode = mode
         torchEnabled = false
         updateModeUi()
@@ -357,6 +402,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun takePhoto() {
+        if (!settingsReady || camera == null) return
+        val photoRenderer = WatermarkRenderer().apply { updateSettings(currentSettings) }
         val capture = imageCapture ?: return
         if (isTakingPhoto || currentRecording != null || !hasCameraPermission()) return
         isTakingPhoto = true
@@ -427,7 +474,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startRecording(withAudio: Boolean) {
-        if (currentRecording != null || captureMode != CaptureMode.VIDEO) return
+        if (!settingsReady || camera == null || !hasCameraPermission() || currentRecording != null || captureMode != CaptureMode.VIDEO) return
         val capture = videoCapture ?: return
         val recorder = recorder ?: return
         try {
@@ -439,13 +486,18 @@ class MainActivity : AppCompatActivity() {
             ) {
                 pending = pending.withAudioEnabled()
             }
+            capture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
             currentRecording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
+                if (isDestroyed) return@start
                 when (event) {
                     is VideoRecordEvent.Start -> onRecordingStarted()
                     is VideoRecordEvent.Finalize -> onRecordingFinalized(event)
                 }
             }
-            capture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
+            settingsButton.isEnabled = false
+            galleryButton.isEnabled = false
+            switchCameraButton.isEnabled = false
+            updateModeUi()
         } catch (error: Exception) {
             currentRecording = null
             Log.e(TAG, "Starting video failed", error)
@@ -492,7 +544,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchCamera() {
-        if (currentRecording != null) return
+        if (currentRecording != null || isTakingPhoto) return
         val newFacing = if (lensFacing == CameraSelector.LENS_FACING_BACK) {
             CameraSelector.LENS_FACING_FRONT
         } else {
@@ -558,20 +610,28 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        val dragBounds = android.graphics.RectF()
         previewView.setOnTouchListener { _, event ->
             scaleGestureDetector.onTouchEvent(event)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     multiTouch = false
-                    touchRenderer.updateSettings(currentSettings)
+                    val info = preview?.resolutionInfo ?: return@setOnTouchListener true
+                    val crop = info.cropRect
+                    val rotated = info.rotationDegrees % 180 != 0
+                    val w = if (rotated) crop.height() else crop.width()
+                    val h = if (rotated) crop.width() else crop.height()
+                    val scale = minOf(previewView.width.toFloat() / w, previewView.height.toFloat() / h)
+                    val dx = (previewView.width - w * scale) / 2
+                    val dy = (previewView.height - h * scale) / 2
+                    dragBounds.set(dx, dy, dx + w * scale, dy + h * scale)
                     val box = touchRenderer.measure(
-                        previewView.width,
-                        previewView.height,
+                        w, h,
                         System.currentTimeMillis(),
                         currentSettings
                     )
-                    draggingWatermark = box?.contains(event.x, event.y) == true
-                    draggedSettings = if (draggingWatermark) currentSettings else null
+                    draggingWatermark = box?.contains((event.x - dx) / scale, (event.y - dy) / scale) == true
+                    draggedSettings = null
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     multiTouch = true
@@ -580,13 +640,13 @@ class MainActivity : AppCompatActivity() {
                 MotionEvent.ACTION_MOVE -> if (draggingWatermark) {
                     val updated = currentSettings.copy(
                         position = WatermarkPosition.CUSTOM,
-                        customX = (event.x / previewView.width).coerceIn(0f, 1f),
-                        customY = (event.y / previewView.height).coerceIn(0f, 1f)
+                        customX = ((event.x - dragBounds.left) / dragBounds.width()).coerceIn(0f, 1f),
+                        customY = ((event.y - dragBounds.top) / dragBounds.height()).coerceIn(0f, 1f)
                     )
                     currentSettings = updated
                     draggedSettings = updated
                     effectRenderer.updateSettings(updated)
-                    photoRenderer.updateSettings(updated)
+
                 }
                 MotionEvent.ACTION_UP -> {
                     val dragged = draggedSettings
@@ -624,8 +684,8 @@ class MainActivity : AppCompatActivity() {
             .build()
         currentCamera.cameraControl.startFocusAndMetering(action)
         focusIndicator.animate().cancel()
-        focusIndicator.x = x - focusIndicator.width / 2
-        focusIndicator.y = y - focusIndicator.height / 2
+        focusIndicator.x = previewView.x + x - focusIndicator.width / 2
+        focusIndicator.y = previewView.y + y - focusIndicator.height / 2
         focusIndicator.alpha = 1f
         focusIndicator.isVisible = true
         focusIndicator.animate()
@@ -658,7 +718,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshThumbnail() {
-        if (!::mediaStoreManager.isInitialized) return
+        if (isDestroyed || cameraExecutor.isShutdown || !::mediaStoreManager.isInitialized) return
         cameraExecutor.execute {
             val item = runCatching { mediaStoreManager.latestMedia() }.getOrNull()
             val thumbnail = item?.let {

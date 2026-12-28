@@ -58,6 +58,7 @@ class WatermarkPreviewView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 val box = renderer.measure(width, height, System.currentTimeMillis(), config)
                 dragging = box?.contains(event.x, event.y) == true
+                if (dragging) parent.requestDisallowInterceptTouchEvent(true)
                 return dragging || super.onTouchEvent(event)
             }
             MotionEvent.ACTION_MOVE -> if (dragging) {
