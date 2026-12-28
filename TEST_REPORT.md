@@ -1,0 +1,81 @@
+# TickCam v1.0.0 测试报告
+
+测试日期：2026-12-28
+测试平台：Windows 11 x64，PowerShell 5.1
+原则：只记录实际执行结果，未执行项目一律标记待验证。
+
+## 环境与静态检查
+
+| 检查项 | 实际结果 |
+| --- | --- |
+| 便携 JDK | Temurin 17.0.21.1，`java` 与 `javac` 验证通过 |
+| Android SDK | Command-line Tools 19.0、Platform 35、Build Tools 35.0.0、Platform Tools 37.0.3 |
+| Gradle Wrapper | Gradle 8.9，项目独立缓存，启动与构建通过 |
+| 环境脚本幂等性 | `setup.ps1` 重复执行通过；JDK 检测、SDK 组件、Gradle、ADB、GitHub CLI 验证通过 |
+| PowerShell 脚本语法 | `setup.ps1`、`build.ps1`、`install.ps1` 均通过解析检查 |
+| Android XML | 全部资源与 Manifest 通过 XML 格式检查 |
+| 合并 Manifest | Release 仅包含 CAMERA、RECORD_AUDIO 和 AndroidX 生成的应用内 signature 权限 |
+| 禁止权限 | 最终 APK 无 INTERNET、定位或外部存储权限 |
+| 调试标志 | Release Manifest 未设置 `android:debuggable` |
+| APK ABI | 单个通用 APK 包含 arm64-v8a、armeabi-v7a、x86、x86_64 |
+
+## 自动化测试
+
+测试由 Gradle `testDebugUnitTest` 和 `testReleaseUnitTest` 实际执行，报告位于 `app/build/test-results/`。
+
+| 测试类 | 覆盖内容 | 结果 |
+| --- | --- | --- |
+| `WatermarkFormatterTest` | 时间格式、跨秒、跨分钟、跨小时、跨日期、独立录像时长 | 4 项通过 |
+| `WatermarkLayoutTest` | 四角位置、横竖屏尺寸、自定义边界、旋转和字号 | 5 项通过 |
+| `WatermarkRendererTest` | Robolectric 原生图形后端，直接位图差异、JPEG 解码后像素、关闭水印 | 2 项通过 |
+| `SettingsRepositoryTest` | DataStore 写入及新仓库实例读取 | 1 项通过 |
+| **合计** | **0 失败、0 错误、0 跳过** | **12 项通过** |
+
+说明：JVM 测试验证了 JPEG 像素嵌入，但不能替代真实 MP4 逐秒水印和播放验证。
+
+## 构建与 Lint
+
+| 项目 | 实际结果 |
+| --- | --- |
+| Debug 构建 | 成功 |
+| Release R8 构建 | 成功 |
+| 干净构建 | 执行 `gradlew clean` 后再次成功运行 `build.ps1` |
+| Release Lint | **0 错误，15 条非阻塞警告** |
+| 警告内容 | 13 条依赖新版本提示、1 条标准自适应图标目录提示、1 条根 FrameLayout 优化建议 |
+
+未通过增加 baseline 或关闭检查来消除错误。修复过程中解决了 PreviewView XML 枚举、麦克风权限显式检查、PowerShell 5.1 编码与 JDK stderr 兼容、标准自适应图标目录等问题。
+
+## 正式 APK 验证
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 文件 | `D:\TickCam\release\TickCam-v1.0.0.apk` |
+| 包名 / 版本 | `com.kaiu.tickcam` / `1.0.0` / versionCode 1 |
+| 文件大小 | 2,239,683 字节 |
+| SHA-256 | `2586ccedab534170999030fcb29ea377da1d0403d94d4a7d7c9ade52fe8a1072` |
+| ZIP 完整性 | `unzip -t` 全部条目通过，无压缩错误 |
+| APK 签名 | APK Signature Scheme v2 验证通过，1 个签名者 |
+| 签名算法 | RSA 3072 位 |
+| 证书 SHA-256 | `edf364a5a73c15b6e8087fb5231397542aa96d62cb7d701faa8eeb073a78c89d` |
+| 密钥与密码 | 密钥存在本地，密码未出现在测试日志或 Git 暂存文件中 |
+
+## 真机测试
+
+项目内 ADB 已安装并启动，`adb devices` 没有返回已连接设备。当前没有已授权 Android 真机，未安装模拟器。
+
+以下项目全部为**待验收**，没有标记通过：
+
+- APK 安装与覆盖升级。
+- 实际拍照和录像保存、系统相册查看。
+- MP4 水印逐秒变化、跨分钟/小时/日期和传输后可见性。
+- 前后摄像头镜像、横竖屏及录像中旋转。
+- 录音、音画同步、720P/1080P 和自动降级。
+- 连续至少 10 分钟录像、不自动黑屏、内存/发热/掉帧。
+- 权限拒绝、存储不足、系统中断和应用切换。
+- 结束真实应用进程后的设置恢复。
+
+完整步骤见 `DEVICE_CHECKLIST.md`。不得由静态检查、编译或 JVM 测试推断真机结果。
+
+## GitHub 发布
+
+设备授权及远程发布状态将在完成后记录；本报告不包含预先声明的远程成功结论。

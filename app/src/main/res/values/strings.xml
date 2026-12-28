@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">时间相机</string>
+    <string name="settings">设置</string>
+    <string name="flash">闪光灯</string>
+    <string name="gallery">最近拍摄</string>
+    <string name="switch_camera">切换摄像头</string>
+    <string name="take_photo">拍照</string>
+    <string name="record_video">录像</string>
+    <string name="stop_recording">停止录像</string>
+    <string name="photo_mode">拍照</string>
+    <string name="video_mode">录像</string>
+    <string name="back">返回</string>
+    <string name="camera_permission_required">需要相机权限才能拍摄\n点击此处重试</string>
+    <string name="no_media">暂无拍摄内容</string>
+    <string name="watermark_preview">水印实时预览（可拖动）</string>
+    <string name="watermark_section">时间水印</string>
+    <string name="watermark_enabled">嵌入时间水印</string>
+    <string name="time_format">时间格式</string>
+    <string name="font_size_format">字体大小：%1$d%%</string>
+    <string name="font_color">字体颜色</string>
+    <string name="text_opacity_format">文字不透明度：%1$d%%</string>
+    <string name="text_stroke">文字描边</string>
+    <string name="background_enabled">半透明背景</string>
+    <string name="background_opacity_format">背景不透明度：%1$d%%</string>
+    <string name="watermark_position">水印位置</string>
+    <string name="drag_hint">也可以在相机取景界面按住水印直接拖动。</string>
+    <string name="recording_section">拍摄</string>
+    <string name="record_audio">录制声音</string>
+    <string name="video_quality">视频清晰度</string>
+    <string name="restore_defaults">恢复默认设置</string>
+    <string name="privacy_summary">完全离线 · 无广告 · 不申请网络与定位权限</string>
+    <string name="recording_time_zero">00:00:00</string>
+    <string name="saved_photo">照片已保存到系统相册</string>
+    <string name="saved_video">视频已保存到系统相册</string>
+    <string name="capture_failed">拍摄失败，请重试</string>
+    <string name="no_viewer">未找到可打开此文件的应用</string>
+    <string-array name="time_formats">
+        <item>日期加时间</item>
+        <item>仅时间</item>
+    </string-array>
+    <string-array name="font_colors">
+        <item>白色</item>
+        <item>黄色</item>
+        <item>红色</item>
+        <item>绿色</item>
+        <item>青色</item>
+    </string-array>
+    <string-array name="watermark_positions">
+        <item>左下</item>
+        <item>左上</item>
+        <item>右下</item>
+        <item>右上</item>
+        <item>自定义位置</item>
+    </string-array>
+    <string-array name="video_qualities">
+        <item>1080P（不支持时自动降级）</item>
+        <item>720P</item>
+    </string-array>
+</resources>

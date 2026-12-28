@@ -1,0 +1,38 @@
+# Android and Gradle
+.gradle/
+**/build/
+local.properties
+.cxx/
+.externalNativeBuild/
+
+# Local SDK, JDK and command-line tools
+.android-sdk/
+.tools/
+.config/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.qoder/
+
+# Signing secrets
+keystore/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# Build outputs and local reports
+release/
+*.apk
+*.aab
+*.apks
+*.idsig
+*.sha256
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
