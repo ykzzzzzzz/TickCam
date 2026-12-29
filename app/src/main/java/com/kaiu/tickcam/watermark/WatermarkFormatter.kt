@@ -9,6 +9,9 @@ object WatermarkFormatter {
     private val dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
 
+    private val dateMillis = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS", Locale.ROOT)
+    private val timeMillis = DateTimeFormatter.ofPattern("HH:mm:ss.SSS", Locale.ROOT)
+
     fun format(
         timestampMillis: Long,
         format: TimeFormat,
@@ -18,6 +21,8 @@ object WatermarkFormatter {
         return when (format) {
             TimeFormat.DATE_TIME -> dateTimeFormatter.format(instant.atZone(zoneId))
             TimeFormat.TIME_ONLY -> timeFormatter.format(instant.atZone(zoneId))
+            TimeFormat.DATE_TIME_MILLIS -> dateMillis.format(instant.atZone(zoneId))
+            TimeFormat.TIME_ONLY_MILLIS -> timeMillis.format(instant.atZone(zoneId))
         }
     }
 

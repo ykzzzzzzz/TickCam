@@ -22,7 +22,7 @@ class WatermarkPreviewView @JvmOverloads constructor(
     private val ticker = object : Runnable {
         override fun run() {
             invalidate()
-            postDelayed(this, 200L)
+            postDelayed(this, 33L)
         }
     }
 

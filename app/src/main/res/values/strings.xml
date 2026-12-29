@@ -38,6 +38,8 @@
     <string-array name="time_formats">
         <item>日期加时间</item>
         <item>仅时间</item>
+        <item>日期加时间（毫秒）</item>
+        <item>仅时间（毫秒）</item>
     </string-array>
     <string-array name="font_colors">
         <item>白色</item>

@@ -2,7 +2,9 @@ package com.kaiu.tickcam.watermark
 
 enum class TimeFormat {
     DATE_TIME,
-    TIME_ONLY
+    TIME_ONLY,
+    DATE_TIME_MILLIS,
+    TIME_ONLY_MILLIS
 }
 
 enum class WatermarkPosition {

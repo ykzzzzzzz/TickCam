@@ -30,6 +30,14 @@ class WatermarkRenderer(
         this.settings = settings
     }
 
+    private fun fittedSize(text: String, width: Int, height: Int, scale: Float): Float {
+        val requested = WatermarkLayout.fontSize(width, height, scale)
+        textPaint.textSize = requested
+        // Include both horizontal pads and leave space for edge margins.
+        val fullWidth = textPaint.measureText(text) + requested * 0.7f
+        return requested * minOf(1f, width * 0.92f / fullWidth)
+    }
+
     fun drawCurrentTime(canvas: Canvas, width: Int, height: Int) {
         draw(canvas, width, height, timeSource(), settings)
     }
@@ -37,7 +45,7 @@ class WatermarkRenderer(
     fun draw(canvas: Canvas, width: Int, height: Int, timestampMillis: Long, config: AppSettings = settings) {
         if (!config.watermarkEnabled || width <= 0 || height <= 0) return
         val text = WatermarkFormatter.format(timestampMillis, config.timeFormat)
-        val fontSize = WatermarkLayout.fontSize(width, height, config.fontScale)
+        val fontSize = fittedSize(text, width, height, config.fontScale)
         textPaint.textSize = fontSize
         strokePaint.textSize = fontSize
         val metrics = TextMetrics(
@@ -71,7 +79,7 @@ class WatermarkRenderer(
     fun measure(width: Int, height: Int, timestampMillis: Long, config: AppSettings = settings): WatermarkBox? {
         if (!config.watermarkEnabled || width <= 0 || height <= 0) return null
         val text = WatermarkFormatter.format(timestampMillis, config.timeFormat)
-        val fontSize = WatermarkLayout.fontSize(width, height, config.fontScale)
+        val fontSize = fittedSize(text, width, height, config.fontScale)
         textPaint.textSize = fontSize
         val metrics = TextMetrics(textPaint.measureText(text), textPaint.ascent(), textPaint.descent())
         return WatermarkLayout.calculate(width, height, metrics, fontSize, config)

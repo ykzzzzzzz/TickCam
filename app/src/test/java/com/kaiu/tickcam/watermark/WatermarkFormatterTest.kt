@@ -30,6 +30,14 @@ class WatermarkFormatterTest {
     }
 
     @Test
+    fun `milliseconds preserve leading zeroes and roll over at midnight`() {
+        val time = Instant.parse("2026-12-31T23:59:59.999Z").toEpochMilli()
+        assertEquals("2026-12-31 23:59:59.999", WatermarkFormatter.format(time, TimeFormat.DATE_TIME_MILLIS, zone))
+        assertEquals("2027-01-01 00:00:00.000", WatermarkFormatter.format(time + 1, TimeFormat.DATE_TIME_MILLIS, zone))
+        assertEquals("00:00:00.007", WatermarkFormatter.format(time + 8, TimeFormat.TIME_ONLY_MILLIS, zone))
+    }
+
+    @Test
     fun `duration is independent from wall clock watermark`() {
         assertEquals("00:00:00", WatermarkFormatter.formatDuration(0))
         assertEquals("00:10:00", WatermarkFormatter.formatDuration(600_000))

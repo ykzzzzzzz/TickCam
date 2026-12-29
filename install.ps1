@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$ApkPath = (Join-Path $PSScriptRoot "release\TickCam-v1.0.3.apk"),
+    [string]$ApkPath = (Join-Path $PSScriptRoot "release\TickCam-v1.0.4.apk"),
     [string]$DeviceSerial = ""
 )
 
@@ -17,4 +17,4 @@ if ($authorized.Count -gt 1 -and -not $DeviceSerial) { throw "检测到多台设
 
 & $Adb @arguments install -r $ApkPath
 if ($LASTEXITCODE -ne 0) { throw "APK 安装失败。" }
-Write-Host "TickCam v1.0.3 已安装。"
+Write-Host "TickCam v1.0.4 已安装。"

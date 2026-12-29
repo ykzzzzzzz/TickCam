@@ -60,6 +60,21 @@ class WatermarkRendererTest {
     }
 
     @Test
+    fun `millisecond frames differ within one second and fit portrait`() {
+        var now = 1_789_873_976_000L
+        val renderer = WatermarkRenderer { now }
+        renderer.updateSettings(AppSettings(timeFormat = TimeFormat.DATE_TIME_MILLIS, fontScale = 2f))
+        val box = requireNotNull(renderer.measure(720, 1280, now))
+        assertTrue(box.left >= 0 && box.right <= 720)
+        fun frame() = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888).also {
+            renderer.drawCurrentTime(Canvas(it), it.width, it.height)
+        }
+        val first = frame()
+        now += 33
+        assertTrue(!first.sameAs(frame()))
+    }
+
+    @Test
     fun `disabled watermark leaves bitmap unchanged`() {
         val bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.BLACK)
