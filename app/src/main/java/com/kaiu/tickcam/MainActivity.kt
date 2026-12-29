@@ -78,6 +78,7 @@ class MainActivity : SessionActivity() {
     private lateinit var recordingTimer: TextView
     private lateinit var permissionMessage: TextView
     private lateinit var focusIndicator: View
+    private lateinit var shutterFlash: View
 
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val timerHandler = Handler(Looper.getMainLooper())
@@ -179,6 +180,8 @@ class MainActivity : SessionActivity() {
     }
 
     override fun onStop() {
+        shutterFlash.animate().cancel()
+        shutterFlash.visibility = View.INVISIBLE
         resetThumbnail()
         currentRecording?.stop()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -250,6 +253,7 @@ class MainActivity : SessionActivity() {
         frame.marginStart = if (landscape) dp(64) else 0
         frame.marginEnd = if (landscape) dp(200) else 0
         previewView.layoutParams = frame
+        shutterFlash.layoutParams = android.widget.FrameLayout.LayoutParams(frame)
     }
 
     private fun bindViews() {
@@ -266,6 +270,7 @@ class MainActivity : SessionActivity() {
         recordingTimer = findViewById(R.id.recordingTimer)
         permissionMessage = findViewById(R.id.permissionMessage)
         focusIndicator = findViewById(R.id.focusIndicator)
+        shutterFlash = findViewById(R.id.shutterFlash)
     }
 
     private fun setupButtons() {
@@ -421,6 +426,11 @@ class MainActivity : SessionActivity() {
                             bytes = ByteArray(buffer.remaining()).also(buffer::get)
                             rotation = it.imageInfo.rotationDegrees
                         }
+                        runOnUiThread {
+                            if (token == CaptureSession.generation && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                showShutterFlash()
+                            }
+                        }
                         val uri = mediaStoreManager.savePhoto(
                             bytes,
                             rotation,
@@ -454,6 +464,17 @@ class MainActivity : SessionActivity() {
             Log.e(TAG, "Starting photo capture failed", error)
             finishPhotoCapture()
         }
+    }
+
+    private fun showShutterFlash() {
+        shutterFlash.animate().cancel()
+        shutterFlash.alpha = 0.65f
+        shutterFlash.visibility = View.VISIBLE
+        shutterFlash.animate().alpha(0f)
+            .setStartDelay(45L)
+            .setDuration(135L)
+            .withEndAction { shutterFlash.visibility = View.INVISIBLE }
+            .start()
     }
 
     private fun finishPhotoCapture() {

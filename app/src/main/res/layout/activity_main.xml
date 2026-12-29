@@ -13,6 +13,14 @@
         android:layout_height="match_parent" />
 
     <View
+        android:id="@+id/shutterFlash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/white"
+        android:importantForAccessibility="no"
+        android:visibility="invisible" />
+
+    <View
         android:layout_width="match_parent"
         android:layout_height="128dp"
         android:layout_gravity="top"
