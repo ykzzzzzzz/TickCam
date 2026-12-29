@@ -3,7 +3,7 @@
     <string name="app_name">时间相机</string>
     <string name="settings">设置</string>
     <string name="flash">闪光灯</string>
-    <string name="gallery">最近拍摄</string>
+    <string name="gallery">本次拍摄</string>
     <string name="switch_camera">切换摄像头</string>
     <string name="take_photo">拍照</string>
     <string name="record_video">录像</string>
@@ -12,7 +12,7 @@
     <string name="video_mode">录像</string>
     <string name="back">返回</string>
     <string name="camera_permission_required">需要相机权限才能拍摄\n点击此处重试</string>
-    <string name="no_media">暂无拍摄内容</string>
+    <string name="no_media">本次还没有拍摄照片或视频</string>
     <string name="watermark_preview">水印实时预览（可拖动）</string>
     <string name="watermark_section">时间水印</string>
     <string name="watermark_enabled">嵌入时间水印</string>
@@ -34,7 +34,7 @@
     <string name="saved_photo">照片已保存到系统相册</string>
     <string name="saved_video">视频已保存到系统相册</string>
     <string name="capture_failed">拍摄失败，请重试</string>
-    <string name="no_viewer">未找到可打开此文件的应用</string>
+    <string name="no_viewer">无法读取这张照片</string>
     <string-array name="time_formats">
         <item>日期加时间</item>
         <item>仅时间</item>
@@ -58,4 +58,7 @@
         <item>720P</item>
     </string-array>
     <string name="playback_error">视频无法播放，请检查文件是否存在或已损坏</string>
+    <string name="counter">本次拍摄　%1$d / %2$d</string>
+    <string name="prev">上一项</string>
+    <string name="next">下一项</string>
 </resources>

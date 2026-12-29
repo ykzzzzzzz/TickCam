@@ -10,7 +10,7 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.kaiu.tickcam.SessionActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -23,7 +23,7 @@ import com.kaiu.tickcam.watermark.VideoQuality
 import com.kaiu.tickcam.watermark.WatermarkPosition
 import kotlinx.coroutines.launch
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : SessionActivity() {
     private lateinit var repository: SettingsRepository
     private lateinit var preview: WatermarkPreviewView
     private lateinit var enabledSwitch: SwitchCompat

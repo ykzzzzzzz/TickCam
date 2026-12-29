@@ -1,8 +1,6 @@
 package com.kaiu.tickcam
 
 import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -27,7 +25,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraEffect
 import androidx.camera.core.CameraSelector
@@ -54,7 +51,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import com.kaiu.tickcam.camera.WatermarkFrameRenderer
 import com.kaiu.tickcam.settings.SettingsRepository
-import com.kaiu.tickcam.storage.MediaItem
 import com.kaiu.tickcam.storage.MediaStoreManager
 import com.kaiu.tickcam.ui.SettingsActivity
 import com.kaiu.tickcam.watermark.AppSettings
@@ -67,7 +63,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.launch
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : SessionActivity() {
     private enum class CaptureMode { PHOTO, VIDEO }
 
     private lateinit var previewView: PreviewView
@@ -111,7 +107,6 @@ class MainActivity : AppCompatActivity() {
     private var isTakingPhoto = false
     private var settingsReady = false
     private var recordingStartedAt = 0L
-    private var latestMediaItem: MediaItem? = null
     private var draggingWatermark = false
     private var multiTouch = false
     private var draggedSettings: AppSettings? = null
@@ -184,6 +179,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        resetThumbnail()
         currentRecording?.stop()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onStop()
@@ -406,6 +402,7 @@ class MainActivity : AppCompatActivity() {
         val photoRenderer = WatermarkRenderer().apply { updateSettings(currentSettings) }
         val capture = imageCapture ?: return
         if (isTakingPhoto || currentRecording != null || !hasCameraPermission()) return
+        val token = CaptureSession.generation
         isTakingPhoto = true
         shutterButton.isEnabled = false
         val captureStartedAt = AtomicLong(System.currentTimeMillis())
@@ -424,13 +421,14 @@ class MainActivity : AppCompatActivity() {
                             bytes = ByteArray(buffer.remaining()).also(buffer::get)
                             rotation = it.imageInfo.rotationDegrees
                         }
-                        mediaStoreManager.savePhoto(
+                        val uri = mediaStoreManager.savePhoto(
                             bytes,
                             rotation,
                             captureStartedAt.get(),
                             photoRenderer
                         )
                         runOnUiThread {
+                            CaptureSession.add(token, uri, false)
                             showToast(getString(R.string.saved_photo))
                             finishPhotoCapture()
                             refreshThumbnail()
@@ -487,11 +485,15 @@ class MainActivity : AppCompatActivity() {
                 pending = pending.withAudioEnabled()
             }
             capture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
+            val token = CaptureSession.generation
             currentRecording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
                 if (isDestroyed) return@start
                 when (event) {
                     is VideoRecordEvent.Start -> onRecordingStarted()
-                    is VideoRecordEvent.Finalize -> onRecordingFinalized(event)
+                    is VideoRecordEvent.Finalize -> {
+                        if (!event.hasError()) CaptureSession.add(token, event.outputResults.outputUri, true)
+                        onRecordingFinalized(event)
+                    }
                 }
             }
             settingsButton.isEnabled = false
@@ -717,18 +719,27 @@ class MainActivity : AppCompatActivity() {
         videoCapture?.targetRotation = rotation
     }
 
+    private fun resetThumbnail() {
+        galleryButton.setImageResource(R.drawable.ic_gallery)
+        val padding = (15 * resources.displayMetrics.density).toInt()
+        galleryButton.setPadding(padding, padding, padding, padding)
+    }
+
     private fun refreshThumbnail() {
         if (isDestroyed || cameraExecutor.isShutdown || !::mediaStoreManager.isInitialized) return
+        val item = CaptureSession.latest
+        if (item == null) {
+            resetThumbnail()
+            return
+        }
         cameraExecutor.execute {
-            val item = runCatching { mediaStoreManager.latestMedia() }.getOrNull()
-            val thumbnail = item?.let {
+            val thumbnail = item.let {
                 runCatching {
                     contentResolver.loadThumbnail(it.uri, Size(256, 256), null)
                 }.getOrNull()
             }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                latestMediaItem = item
+                if (isDestroyed || item !== CaptureSession.latest || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@runOnUiThread
                 if (thumbnail == null) {
                     galleryButton.setImageResource(R.drawable.ic_gallery)
                     val padding = (15 * resources.displayMetrics.density).toInt()
@@ -744,25 +755,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openLatestMedia() {
-        val item = latestMediaItem
-        if (item == null) {
+        if (CaptureSession.latest == null) {
             showToast(getString(R.string.no_media))
             return
         }
-        if (item.mimeType.startsWith("video/")) {
-            startActivity(Intent(this, com.kaiu.tickcam.ui.PlaybackActivity::class.java).setData(item.uri))
-            return
-        }
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(item.uri, item.mimeType)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            clipData = ClipData.newUri(contentResolver, "TickCam", item.uri)
-        }
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            showToast(getString(R.string.no_viewer))
-        }
+        startActivity(Intent(this, com.kaiu.tickcam.ui.PlaybackActivity::class.java))
     }
 
     private fun hasCameraPermission(): Boolean =

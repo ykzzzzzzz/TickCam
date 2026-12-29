@@ -1,6 +1,5 @@
 package com.kaiu.tickcam.storage
 
-import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -86,36 +85,6 @@ class MediaStoreManager(private val context: Context) {
             .build()
     }
 
-    fun latestMedia(): MediaItem? {
-        val image = queryLatest(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg")
-        val video = queryLatest(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4")
-        return listOfNotNull(image, video).maxByOrNull { it.dateAdded }
-    }
-
-    private fun queryLatest(collection: Uri, mimeType: String): MediaItem? {
-        val projection = arrayOf(
-            MediaStore.MediaColumns._ID,
-            MediaStore.MediaColumns.DATE_ADDED,
-            MediaStore.MediaColumns.MIME_TYPE
-        )
-        resolver.query(
-            collection,
-            projection,
-            "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? AND ${MediaStore.MediaColumns.MIME_TYPE} = ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0",
-            arrayOf("TickCam_%", mimeType),
-            "${MediaStore.MediaColumns.DATE_ADDED} DESC"
-        )?.use { cursor ->
-            if (!cursor.moveToFirst()) return null
-            val id = cursor.getLong(0)
-            return MediaItem(
-                uri = ContentUris.withAppendedId(collection, id),
-                mimeType = cursor.getString(2),
-                dateAdded = cursor.getLong(1)
-            )
-        }
-        return null
-    }
-
     private fun rotate(source: Bitmap, rotationDegrees: Int): Bitmap {
         val normalized = ((rotationDegrees % 360) + 360) % 360
         if (normalized == 0) return source
@@ -129,9 +98,3 @@ class MediaStoreManager(private val context: Context) {
         return "TickCam_${timestamp}.$extension"
     }
 }
-
-data class MediaItem(
-    val uri: Uri,
-    val mimeType: String,
-    val dateAdded: Long
-)

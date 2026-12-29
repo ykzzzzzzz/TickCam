@@ -3,7 +3,7 @@
 免费、无广告、完全离线的原生 Android 实时时间水印相机。适用于机器人测试、日常拍摄和故障记录，将准确到秒的手机系统时间永久写入 JPEG 照片像素和 MP4 视频帧。
 
 - 包名：`com.kaiu.tickcam`
-- 当前版本：`v1.0.1`（versionCode 2）
+- 当前版本：`v1.0.2`（versionCode 3）
 - 最低系统：Android 10（API 29）
 - 开源协议：MIT，Copyright (c) 2026 ykzzzzzzz
 
@@ -27,14 +27,14 @@
 
 前往 [GitHub Releases](https://github.com/ykzzzzzzz/TickCam/releases/latest) 下载：
 
-- [TickCam-v1.0.1.apk](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.1/TickCam-v1.0.1.apk)
-- [TickCam-v1.0.1.apk.sha256](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.1/TickCam-v1.0.1.apk.sha256)
+- [TickCam-v1.0.2.apk](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.2/TickCam-v1.0.2.apk)
+- [TickCam-v1.0.2.apk.sha256](https://github.com/ykzzzzzzz/TickCam/releases/download/v1.0.2/TickCam-v1.0.2.apk.sha256)
 
 安装前允许系统安装来自当前文件管理器或浏览器的应用。Windows 可校验：
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\TickCam-v1.0.1.apk
-Get-Content .\TickCam-v1.0.1.apk.sha256
+Get-FileHash -Algorithm SHA256 .\TickCam-v1.0.2.apk
+Get-Content .\TickCam-v1.0.2.apk.sha256
 ```
 
 也可连接已授权的 ADB 真机后运行：
@@ -74,8 +74,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 输出：
 
 ```text
-release/TickCam-v1.0.1.apk
-release/TickCam-v1.0.1.apk.sha256
+release/TickCam-v1.0.2.apk
+release/TickCam-v1.0.2.apk.sha256
 ```
 
 仅需调试构建时：
@@ -91,7 +91,7 @@ app/src/main/java/com/kaiu/tickcam/
 ├── MainActivity.kt                 # 相机、拍摄、手势与录像生命周期
 ├── camera/WatermarkFrameRenderer.kt # CameraX 帧旋转、裁剪与镜像处理
 ├── settings/SettingsRepository.kt   # DataStore 设置持久化
-├── storage/MediaStoreManager.kt     # JPEG/MP4 本地保存与最近媒体
+├── storage/MediaStoreManager.kt     # JPEG/MP4 本地保存
 ├── ui/                              # 设置页和实时预览
 └── watermark/                       # 时间格式、布局、配置和 Canvas 渲染
 app/src/test/                        # 单元与 Robolectric 测试
@@ -117,7 +117,10 @@ install.ps1                          # ADB 覆盖安装
 | 存储 | 使用 MediaStore，不申请全盘访问 |
 | 数据 | 所有设置、照片和视频均在本地，无第三方统计或追踪 |
 
-点击左下角最近拍摄的视频即可在 TickCam 内回放。照片仍由系统图片查看器打开。
+- 点击左下角，在 TickCam 内左右滑动查看本次拍摄的照片和视频，不跳转系统相册或外部播放器。
+- 当所有 TickCam 页面退到后台且不再可见时，清空应用内浏览列表。原文件仍保存在系统相册，未加密或删除。
+- 启用窗口防截屏保护，截图、录屏及最近任务预览可能受限。
+- 更新桌面图标。
 
 ## 已知问题与真机测试
 
